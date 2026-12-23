@@ -112,6 +112,39 @@ describe('Dealer', () => {
         })
     })
 
+    describe('A big blind whose blind puts them all in', () => {
+        let players: SeatArray
+        let dealer: Dealer
+        beforeEach(() => {
+            const forcedBets: ForcedBets = { blinds: { big: 50, small: 25 } }
+            players = new Array(9).fill(null)
+            players[0] = new Player(100)
+            players[1] = new Player(50) // exactly one big blind
+            dealer = new Dealer(players, 0, forcedBets, new Deck(), new CommunityCards())
+            dealer.startHand()
+            dealer.actionTaken(Action.CALL) // the button completes the small blind
+        })
+
+        test('precondition: the all-in big blind is to act and has nothing left', () => {
+            expect(dealer.bettingRoundInProgress()).toBe(true)
+            expect(dealer.playerToAct()).toBe(1)
+            expect(players[1]?.stack()).toBe(0)
+        })
+
+        test('They can check or fold, but not bet or raise', () => {
+            const actions = dealer.legalActions()
+            expect(actions.action & Action.CHECK).toBeTruthy()
+            expect(actions.action & Action.FOLD).toBeTruthy()
+            expect(actions.action & Action.RAISE).toBeFalsy()
+            expect(actions.action & Action.BET).toBeFalsy()
+        })
+
+        test('Checking ends the betting round', () => {
+            dealer.actionTaken(Action.CHECK)
+            expect(dealer.bettingRoundInProgress()).toBe(false)
+        })
+    })
+
     describe('Ending the betting round', () => {
         let forcedBets: ForcedBets
         let deck: Deck

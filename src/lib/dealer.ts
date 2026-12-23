@@ -135,13 +135,16 @@ export default class Dealer {
         assert(player !== null)
         if (this._bettingRound.biggestBet() - player.betSize() === 0) {
             actionRange.action |= Action.CHECK
-            assert(actions.canRaise) // If you can check, you can always bet or raise.
 
-            // If this guy can check, with his existing bet_size, he is the big blind.
-            if (player.betSize() > 0) {
-                actionRange.action |= Action.RAISE
-            } else {
-                actionRange.action |= Action.BET
+            // A player who can check can usually bet or raise too. The exception is a
+            // big blind whose blind put them all in: they have nothing left to raise with.
+            if (actions.canRaise) {
+                // If this guy can check, with his existing bet_size, he is the big blind.
+                if (player.betSize() > 0) {
+                    actionRange.action |= Action.RAISE
+                } else {
+                    actionRange.action |= Action.BET
+                }
             }
         } else {
             actionRange.action |= Action.CALL
